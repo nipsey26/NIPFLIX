@@ -1,229 +1,92 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 
+const links = [
+  ["Dashboard", "/admin", "⌂"],
+  ["Movies", "/admin/movies", "▶"],
+  ["TV Shows", "/admin/tv", "▣"],
+  ["Media library", "/admin/videos", "▤"],
+  ["Genres & people", "/admin/content", "◎"],
+  ["Users", "/admin/users", "◉"],
+  ["Subscriptions", "/admin/subscriptions", "◇"],
+  ["Revenue", "/admin/revenue", "↗"],
+  ["Analytics", "/admin/analytics", "⌁"],
+  ["Settings", "/admin/settings", "⚙"],
+];
+
 export default function AdminMobileMenu() {
-
   const [open, setOpen] = useState(false);
-
-
-  const links = [
-
-    {
-      name:"Dashboard",
-      icon:"📊",
-      href:"/admin",
-    },
-
-    {
-      name:"Movies",
-      icon:"🎬",
-      href:"/admin/movies",
-    },
-
-    {
-      name:"TV Shows",
-      icon:"📺",
-      href:"/admin/tv",
-    },
-
-    {
-      name:"Video Library",
-      icon:"🎥",
-      href:"/admin/videos",
-    },
-    {
-      name:"Genres & People",
-      icon:"🏷️",
-      href:"/admin/content",
-    },
-
-    {
-      name:"Users",
-      icon:"👥",
-      href:"/admin/users",
-    },
-
-    {
-      name:"Subscriptions",
-      icon:"💳",
-      href:"/admin/subscriptions",
-    },
-
-    {
-      name:"Revenue",
-      icon:"💰",
-      href:"/admin/revenue",
-    },
-
-    {
-      name:"Analytics",
-      icon:"📈",
-      href:"/admin/analytics",
-    },
-
-    {
-      name:"Settings",
-      icon:"⚙️",
-      href:"/admin/settings",
-    },
-
-  ];
-
-
+  const pathname = usePathname();
 
   return (
-
-    <div className="relative">
-
-
+    <>
       <button
-
-        onClick={()=>setOpen(!open)}
-
-        className="
-        bg-red-600
-        rounded-2xl
-        w-16
-        h-16
-        md:w-20
-        md:h-20
-        flex
-        items-center
-        justify-center
-        text-3xl
-        font-black
-        shadow-xl
-        "
-
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-[#151515] text-lg text-white shadow-xl transition hover:bg-white/10"
+        aria-expanded={open}
+        aria-controls="admin-mobile-navigation"
+        aria-label={open ? "Close admin navigation" : "Open admin navigation"}
       >
-
-        {open ? "✕" : "☰"}
-
+        {open ? "×" : "☰"}
       </button>
-
-
-
-
-
       {open && (
-
         <div
-
-          className="
-          absolute
-          left-0
-          top-24
-          w-[calc(100vw-3rem)]
-          max-w-80
-          bg-neutral-950
-          border
-          border-white/10
-          rounded-3xl
-          shadow-2xl
-          overflow-hidden
-          "
-
+          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm lg:hidden"
+          onClick={() => setOpen(false)}
         >
-
-
-          <div
-
-            className="
-            bg-red-600
-            p-6
-            "
-
+          <nav
+            id="admin-mobile-navigation"
+            className="absolute bottom-0 left-0 top-0 w-[min(84vw,340px)] overflow-y-auto border-r border-white/10 bg-[#0c0c0e] px-4 pb-8 pt-6 shadow-2xl"
+            aria-label="Admin navigation"
+            onClick={(event) => event.stopPropagation()}
           >
-
-            <h2 className="
-            text-3xl
-            font-black
-            ">
-
-              NIPFLIX
-
-            </h2>
-
-
-            <p className="
-            text-sm
-            opacity-80
-            mt-1
-            ">
-
-              Admin Control Center
-
-            </p>
-
-
-          </div>
-
-
-
-
-
-
-          <div className="
-          p-4
-          space-y-2
-          ">
-
-
-            {links.map((link)=>(
-
-
-              <Link
-
-                key={link.href}
-
-                href={link.href}
-
-                onClick={()=>setOpen(false)}
-
-                className="
-                flex
-                items-center
-                gap-4
-                p-4
-                rounded-2xl
-                hover:bg-red-600
-                transition
-                font-bold
-                text-lg
-                "
-
-              >
-
-                <span className="text-2xl">
-
-                  {link.icon}
-
-                </span>
-
-
-                {link.name}
-
-
-              </Link>
-
-
-            ))}
-
-
-          </div>
-
-
-
+            <div className="mb-7 px-3">
+              <p className="text-2xl font-black tracking-[-.07em] text-red-500">
+                NIPFLIX
+              </p>
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[.25em] text-white/40">
+                Admin studio
+              </p>
+            </div>
+            <div className="space-y-1">
+              {links.map(([label, href, icon]) => {
+                const active =
+                  pathname === href ||
+                  (href !== "/admin" && pathname.startsWith(`${href}/`));
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+                      active
+                        ? "bg-red-500/10 text-white ring-1 ring-red-400/20"
+                        : "text-white/60 hover:bg-white/[.06] hover:text-white"
+                    }`}
+                  >
+                    <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/[.06] text-xs text-red-300">
+                      {icon}
+                    </span>
+                    {label}
+                  </Link>
+                );
+              })}
+            </div>
+            <Link
+              href="/"
+              onClick={() => setOpen(false)}
+              className="mt-7 block rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold text-white/70 transition hover:bg-white/[.06] hover:text-white"
+            >
+              View NIPFLIX
+            </Link>
+          </nav>
         </div>
-
       )}
-
-
-
-    </div>
-
+    </>
   );
-
 }

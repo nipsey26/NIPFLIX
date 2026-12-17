@@ -19,6 +19,7 @@ export async function POST() {
     sameSite: "lax",
     path: "/",
   });
+  response.cookies.delete("active-profile");
 
   return response;
 }

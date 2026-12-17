@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { prisma } from "@/app/lib/prisma";
 import { getCurrentUser } from "@/app/lib/auth";
 import { resolveOwnedProfile } from "@/app/lib/profile-security";
@@ -30,8 +31,11 @@ export async function POST(request: Request) {
 
     const progress = Math.min(1, Math.max(0, numericProgress));
 
+    const cookieStore = await cookies();
     const requestedProfileId =
-      body.profileId === undefined ? null : body.profileId;
+      body.profileId === undefined
+        ? cookieStore.get("active-profile")?.value ?? null
+        : body.profileId;
     const ownedProfile =
       requestedProfileId === null
         ? null

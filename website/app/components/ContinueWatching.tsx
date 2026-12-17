@@ -3,249 +3,68 @@
 import Image from "next/image";
 import Link from "next/link";
 
+type ProgressItem = {
+  id: string;
+  mediaId: string;
+  mediaType: string;
+  title: string;
+  posterPath: string | null;
+  progress: number;
+};
 
 export default function ContinueWatching({
-
   items = [],
-
-}:{
-
-  items?: any[];
-
+}: {
+  items?: ProgressItem[];
 }) {
-
-
-
-  if(!items || items.length === 0){
-
-    return null;
-
-  }
-
-
-
-
+  if (!items.length) return null;
 
   return (
-
     <section
-
-      className="
-      px-6
-      md:px-12
-      pb-12
-      "
-
+      className="mb-12 px-5 md:mb-16 md:px-12"
+      aria-label="Continue watching"
     >
-
-
-
-
-      <h2
-
-        className="
-        text-2xl
-        md:text-3xl
-        font-black
-        mb-6
-        "
-
-      >
-
-        ▶ Continue Watching
-
+      <h2 className="mb-4 text-xl font-semibold tracking-tight md:text-2xl">
+        Continue watching
       </h2>
+      <div className="scrollbar-hide flex snap-x gap-3 overflow-x-auto overscroll-x-contain pb-3 md:gap-4">
+        {items.map((item) => {
+          const poster = item.posterPath?.startsWith("http")
+            ? item.posterPath
+            : item.posterPath
+              ? `https://image.tmdb.org/t/p/w500${item.posterPath}`
+              : "/images/logo.png";
+          const progress = Math.min(100, Math.max(0, item.progress * 100));
+          const isTv = item.mediaType.toUpperCase() === "TV";
 
-
-
-
-
-
-
-      <div
-
-        className="
-        flex
-        gap-6
-        overflow-x-auto
-        scrollbar-hide
-        "
-
-      >
-
-
-
-
-
-        {items.map((item:any)=>(
-
-
-          <Link
-
-            key={item.id}
-
-            href={
-
-              item.mediaType === "tv"
-
-              ?
-
-              `/tv/${item.mediaId}`
-
-              :
-
-              `/movie/${item.mediaId}`
-
-            }
-
-            className="
-            min-w-[190px]
-            group
-            "
-
-          >
-
-
-
-
-
-            <div
-
-              className="
-              relative
-              overflow-hidden
-              rounded-2xl
-              bg-neutral-900
-              "
-
+          return (
+            <Link
+              key={item.id}
+              href={isTv ? `/tv/${item.mediaId}` : `/player/${item.mediaId}`}
+              className="group w-[42vw] max-w-[190px] shrink-0 snap-start"
             >
-
-
-
-              <Image
-
-                src={
-
-                  item.posterPath
-
-                  ?
-
-                  item.posterPath.startsWith("http")
-
-                    ?
-
-                    item.posterPath
-
-                    :
-
-                    `https://image.tmdb.org/t/p/w500${item.posterPath}`
-
-                  :
-
-                  "/images/logo.png"
-
-                }
-
-                alt={item.title || "NIPFLIX"}
-
-                width={200}
-
-                height={300}
-
-                className="
-                h-[280px]
-                w-[190px]
-                object-cover
-                transition
-                duration-500
-                group-hover:scale-110
-                "
-
-              />
-
-
-
-
-
-              <div
-
-                className="
-                absolute
-                bottom-0
-                left-0
-                right-0
-                h-2
-                bg-white/20
-                "
-
-              >
-
-
-                <div
-
-                  className="
-                  h-full
-                  bg-red-600
-                  "
-
-                  style={{
-
-                    width:`${item.progress || 0}%`
-
-                  }}
-
+              <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-[#171719] ring-1 ring-white/10">
+                <Image
+                  src={poster}
+                  alt={item.title}
+                  fill
+                  sizes="(max-width: 640px) 42vw, 190px"
+                  className="object-cover transition duration-500 group-hover:scale-[1.04]"
                 />
-
-
-
+                <div className="absolute inset-x-0 bottom-0 h-1 bg-white/30">
+                  <div
+                    className="h-full bg-red-500"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
               </div>
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <h3
-
-              className="
-              mt-3
-              font-bold
-              truncate
-              "
-
-            >
-
-              {item.title}
-
-            </h3>
-
-
-
-
-
-          </Link>
-
-
-        ))}
-
-
-
-
+              <h3 className="mt-3 truncate text-sm font-semibold text-white/85">
+                {item.title}
+              </h3>
+            </Link>
+          );
+        })}
       </div>
-
-
-
-
-
     </section>
-
-
   );
-
 }

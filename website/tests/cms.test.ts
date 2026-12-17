@@ -125,3 +125,42 @@ test("public-domain catalogue contains exactly 50 reviewed entries", async () =>
   );
   assert.equal(titles.filter((title) => title.verified).length > 0, true);
 });
+
+test("customer archive pages do not expose verification badges or rights labels", async () => {
+  for (const file of [
+    "app/public-domain/page.tsx",
+    "app/public-domain/[id]/page.tsx",
+  ]) {
+    const source = await readFile(path.join(websiteRoot, file), "utf8");
+    assert.doesNotMatch(
+      source,
+      /Verified public-domain source|Public Domain Verified|Rights Verified|Source Verified|Rights and source record/
+    );
+  }
+});
+
+test("player progress is attached to the authenticated session, not a client user ID", async () => {
+  const source = await readFile(
+    path.join(websiteRoot, "app/player/[id]/Player.tsx"),
+    "utf8"
+  );
+  assert.equal(source.includes('userId: "demo-user"'), false);
+  assert.equal(source.includes('mediaType: "MOVIE"'), true);
+
+  const route = await readFile(
+    path.join(websiteRoot, "app/api/watch-progress/route.ts"),
+    "utf8"
+  );
+  assert.equal(route.includes("userId: user.id"), true);
+});
+
+test("public movie listings omit raw playback sources and require confirmed media", async () => {
+  const source = await readFile(
+    path.join(websiteRoot, "app/api/movies/route.ts"),
+    "utf8"
+  );
+  assert.equal(source.includes("hasVerifiedBunnySource"), true);
+  assert.equal(source.includes(".filter(hasVerifiedBunnySource)"), true);
+  assert.equal(source.includes("bunnyHlsUrl:true"), true);
+  assert.equal(source.includes("bunnyHlsUrl: movie.bunnyHlsUrl"), false);
+});

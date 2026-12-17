@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { prisma } from "@/app/lib/prisma";
 import { getCurrentUser } from "@/app/lib/auth";
 import { resolveOwnedProfile } from "@/app/lib/profile-security";
@@ -14,7 +15,11 @@ export async function GET(request: Request){
   }
 
   const url = new URL(request.url);
-  const profileParam = url.searchParams.get("profileId");
+  const cookieStore = await cookies();
+  const profileParam =
+    url.searchParams.get("profileId") ||
+    cookieStore.get("active-profile")?.value ||
+    null;
   let profileId: string | null = null;
 
   if (profileParam) {
@@ -50,7 +55,7 @@ export async function GET(request: Request){
 
 
 
- }catch(error){
+ }catch{
 
 
   return NextResponse.json(

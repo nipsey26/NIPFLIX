@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
+import { hasVerifiedBunnySource } from "@/app/lib/media-security";
 
 
 export async function GET(){
@@ -29,21 +30,29 @@ export async function GET(){
           year:true,
           featured:true,
           createdAt:true,
+          bunnyGuid:true,
+          bunnyStatus:true,
+          bunnyHlsUrl:true,
         },
-
       });
 
-
-
-    return NextResponse.json(movies);
-
-
-
-  }catch(error){
-
-
+    const playableMovies = movies
+      .filter(hasVerifiedBunnySource)
+      .map((movie) => ({
+        id: movie.id,
+        title: movie.title,
+        description: movie.description,
+        poster: movie.poster,
+        backdrop: movie.backdrop,
+        trailerUrl: movie.trailerUrl,
+        category: movie.category,
+        year: movie.year,
+        featured: movie.featured,
+        createdAt: movie.createdAt,
+      }));
+    return NextResponse.json(playableMovies);
+  } catch {
     return NextResponse.json(
-
       {
         error:"Could not load movies"
       },
@@ -53,8 +62,5 @@ export async function GET(){
       }
 
     );
-
-
   }
-
 }

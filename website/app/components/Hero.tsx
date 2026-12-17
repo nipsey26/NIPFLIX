@@ -3,67 +3,74 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export default function Hero({ movie }: { movie: any }) {
-  if (!movie) return null;
+type FeaturedMovie = {
+  id: string;
+  title: string;
+  backdrop: string | null;
+  poster: string;
+  description: string | null;
+  year: number | null;
+  category: string | null;
+  runtimeMinutes: number | null;
+  playable: boolean;
+};
 
-  const background =
-    movie.backdrop ||
-    movie.backdrop_path ||
-    movie.poster ||
-    movie.poster_path ||
-    "/images/logo.png";
-  const title = movie.title || movie.name || "NIPFLIX";
-  const playable = movie.available === true && movie.published === true;
+export default function Hero({ movie }: { movie: FeaturedMovie }) {
+  const background = movie.backdrop || movie.poster || "/images/logo.png";
 
   return (
-    <section className="relative min-h-[680px] overflow-hidden md:h-[82vh] md:min-h-[620px]">
+    <section className="relative min-h-[690px] overflow-hidden md:h-[88svh] md:min-h-[680px]">
       <Image
-        src={
-          typeof background === "string" && background.startsWith("http")
-            ? background
-            : typeof movie.backdrop_path === "string"
-              ? `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
-              : background
-        }
-        alt={title}
+        src={background}
+        alt=""
         fill
-        priority
+        preload
         sizes="100vw"
-        className="object-cover"
+        className="object-cover object-center"
       />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.95)_0%,rgba(0,0,0,.72)_38%,rgba(0,0,0,.12)_72%,transparent_100%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(0deg,#000_0%,rgba(0,0,0,.5)_16%,transparent_55%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,5,5,.96)_0%,rgba(5,5,5,.78)_35%,rgba(5,5,5,.18)_75%,rgba(5,5,5,.08)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(0deg,#080808_0%,rgba(8,8,8,.68)_14%,transparent_58%)]" />
 
-      <div className="absolute bottom-12 left-5 right-5 z-10 max-w-3xl md:bottom-20 md:left-12 md:right-auto">
-        <p className="mb-4 text-xs font-black uppercase tracking-[0.35em] text-red-500">
-          NIPFLIX Featured
+      <div className="absolute bottom-14 left-5 right-5 z-10 max-w-3xl md:bottom-24 md:left-12 md:right-auto">
+        <p className="mb-4 text-xs font-bold uppercase tracking-[.3em] text-red-400">
+          Selected for NIPFLIX
         </p>
-        <h1 className="max-w-3xl text-4xl font-black leading-[0.95] sm:text-6xl md:text-7xl">
-          {title}
+        <h1 className="max-w-3xl text-5xl font-semibold leading-[.95] tracking-[-.045em] sm:text-6xl md:text-8xl">
+          {movie.title}
         </h1>
-        <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-gray-300 md:text-base">
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/75">
           {movie.year && <span>{movie.year}</span>}
           {movie.category && <span>{movie.category}</span>}
-          {movie.runtime && <span>{movie.runtime} min</span>}
-          {playable && <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-bold">Available</span>}
+          {movie.runtimeMinutes && <span>{movie.runtimeMinutes} min</span>}
         </div>
         {movie.description && (
-          <p className="mt-5 line-clamp-4 max-w-2xl text-base leading-7 text-gray-200 md:text-lg">
-            {movie.description || movie.overview}
+          <p className="mt-5 line-clamp-3 max-w-2xl text-base leading-7 text-white/75 md:text-lg">
+            {movie.description}
           </p>
         )}
         <div className="mt-7 flex flex-wrap gap-3">
-          {playable ? (
-            <Link href={`/player/${movie.id}`} className="rounded-lg bg-white px-6 py-3 font-black text-black transition hover:bg-gray-200">
-              Play
+          {movie.playable ? (
+            <Link
+              href={`/player/${movie.id}`}
+              className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-7 font-bold text-black transition hover:bg-white/85"
+            >
+              <span aria-hidden="true">▶</span> Play
             </Link>
           ) : (
-            <button type="button" disabled className="cursor-not-allowed rounded-lg bg-white/10 px-6 py-3 font-black text-gray-400" title="Playback is unavailable">
-              Play unavailable
+            <button
+              type="button"
+              disabled
+              title="Playback is unavailable"
+              className="inline-flex min-h-12 cursor-not-allowed items-center gap-2 rounded-full bg-white/10 px-7 font-bold text-white/40"
+            >
+              Playback unavailable
             </button>
           )}
-          <Link href={`/movie/${movie.id}`} className="rounded-lg border border-white/15 bg-black/30 px-6 py-3 font-black backdrop-blur">
-            More info
+          <Link
+            href={`/movie/${movie.id}`}
+            className="inline-flex min-h-12 items-center rounded-full border border-white/25 bg-black/25 px-7 font-bold backdrop-blur transition hover:bg-white/10"
+          >
+            More info <span className="ml-2" aria-hidden="true">↗</span>
           </Link>
         </div>
       </div>

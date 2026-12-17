@@ -1,117 +1,45 @@
 "use client";
 
+import Link from "next/link";
 import MovieCard from "./MovieCard";
 
+type MovieRowItem = {
+  id?: string;
+  tmdbId?: string | null;
+  title?: string;
+  name?: string;
+  poster?: string | null;
+  poster_path?: string | null;
+  year?: number | null;
+};
 
 export default function MovieRow({
-
   title,
-
   movies,
-
-}:{
-
-  title:string;
-
-  movies:any[];
-
-}){
-
-
-  if(!movies || movies.length === 0){
-    return null;
-  }
-
-
+}: {
+  title: string;
+  movies: MovieRowItem[];
+}) {
+  if (!movies.length) return null;
 
   return (
-
-    <section
-      className="
-      mb-10
-      "
-    >
-
-
-      <div
-        className="
-        px-5
-        md:px-12
-        mb-5
-        flex
-        items-center
-        justify-between
-        "
-      >
-
-
-        <h2
-          className="
-          text-xl
-          md:text-3xl
-          font-black
-          "
-        >
+    <section className="mb-12 md:mb-16" aria-label={title}>
+      <div className="mb-4 flex items-end justify-between px-5 md:px-12">
+        <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
           {title}
         </h2>
-
-
-        <span
-          className="
-          text-gray-400
-          text-sm
-          font-bold
-          hidden
-          md:block
-          "
+        <Link
+          href="/search"
+          className="hidden text-sm font-medium text-white/55 transition hover:text-white sm:block"
         >
-          See all →
-        </span>
-
-
+          Browse titles <span aria-hidden="true">→</span>
+        </Link>
       </div>
-
-
-
-
-
-      <div
-        className="
-        flex
-        gap-5
-        overflow-x-auto
-        px-5
-        md:px-12
-        pb-5
-        scrollbar-hide
-        "
-      >
-
-
-        {
-          movies.map((movie:any)=>(
-
-            <MovieCard
-
-              key={
-                movie.id ||
-                movie.tmdbId
-              }
-
-              movie={movie}
-
-            />
-
-          ))
-        }
-
-
+      <div className="scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-5 pb-3 md:gap-4 md:px-12">
+        {movies.map((movie) => (
+          <MovieCard key={movie.id || movie.tmdbId} movie={movie} />
+        ))}
       </div>
-
-
-
     </section>
-
   );
-
 }

@@ -76,7 +76,8 @@ export async function getContinueWatching(){
 
 
 export async function getDatabaseMovies(
-  query: string = ""
+  query: string = "",
+  category: string = ""
 ){
 
   return await prisma.movie.findMany({
@@ -84,6 +85,7 @@ export async function getDatabaseMovies(
     where: {
 
       published: true,
+      ...(category ? { category } : {}),
 
       ...(query
         ? {
