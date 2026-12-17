@@ -33,15 +33,23 @@ export default async function SearchPage({
 
 
 
-  const localMovies =
-   await getDatabaseMovies();
+  let localMovies: any[] = [];
+  let tmdbMovies: any[] = [];
+  let databaseUnavailable = false;
 
+  try {
+    localMovies = await getDatabaseMovies(q);
+  } catch {
+    databaseUnavailable = true;
+  }
 
-
-
-
-  const tmdbMovies =
-    await searchMovies(q);
+  if (q && process.env.TMDB_API_KEY) {
+    try {
+      tmdbMovies = await searchMovies(q);
+    } catch {
+      tmdbMovies = [];
+    }
+  }
 
 
 
@@ -50,19 +58,7 @@ export default async function SearchPage({
 
 
   const results = [
-
-    ...localMovies.filter(
-      (movie:any)=>
-
-      movie.title
-      .toLowerCase()
-      .includes(
-        q.toLowerCase()
-      )
-
-    ),
-
-
+    ...localMovies,
     ...tmdbMovies
 
   ];
@@ -95,6 +91,12 @@ export default async function SearchPage({
         Search NIPFLIX
 
       </h1>
+
+      {databaseUnavailable && (
+        <p className="mb-6 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4 text-sm text-yellow-200">
+          The database catalogue is unavailable. No local movie data is shown.
+        </p>
+      )}
 
 
 

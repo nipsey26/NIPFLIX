@@ -32,8 +32,21 @@ async function AdminDashboardData() {
 
   if (!user || user.role !== "ADMIN") return null;
 
-  const [movies, tvShows, episodes, publishedMovies, publishedShows, publishedEpisodes, pendingUploads, failedUploads, recentMovies, recentShows] =
-    await Promise.all([
+  let movies = 0;
+  let tvShows = 0;
+  let episodes = 0;
+  let publishedMovies = 0;
+  let publishedShows = 0;
+  let publishedEpisodes = 0;
+  let pendingUploads = 0;
+  let failedUploads = 0;
+  let recentMovies: Array<{id:string;title:string;published:boolean;updatedAt:Date}> = [];
+  let recentShows: Array<{id:string;title:string;published:boolean;updatedAt:Date}> = [];
+  let databaseUnavailable = false;
+
+  try {
+    [movies, tvShows, episodes, publishedMovies, publishedShows, publishedEpisodes, pendingUploads, failedUploads, recentMovies, recentShows] =
+      await Promise.all([
       prisma.movie.count(),
       prisma.tVShow.count(),
       prisma.episode.count(),
@@ -44,7 +57,21 @@ async function AdminDashboardData() {
       prisma.mediaUpload.count({ where: { status: "FAILED" } }),
       prisma.movie.findMany({ orderBy: { updatedAt: "desc" }, take: 5, select: { id: true, title: true, published: true, updatedAt: true } }),
       prisma.tVShow.findMany({ orderBy: { updatedAt: "desc" }, take: 5, select: { id: true, title: true, published: true, updatedAt: true } }),
-    ]);
+      ]);
+  } catch {
+    databaseUnavailable = true;
+  }
+
+  if (databaseUnavailable) {
+    return (
+      <section className="rounded-3xl border border-yellow-500/30 bg-yellow-500/10 p-6">
+        <h2 className="text-2xl font-black">Database unavailable</h2>
+        <p className="mt-2 text-gray-300">
+          Real dashboard statistics are unavailable until the existing database connection is configured.
+        </p>
+      </section>
+    );
+  }
 
   const drafts = movies - publishedMovies + tvShows - publishedShows + episodes - publishedEpisodes;
   const published = publishedMovies + publishedShows + publishedEpisodes;

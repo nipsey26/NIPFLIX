@@ -7,7 +7,7 @@ import ContinueWatching from "./ContinueWatching";
 
 
 export default function HomeClient({
-
+  databaseUnavailable = false,
   featured,
 
   databaseMovies = [],
@@ -49,8 +49,15 @@ export default function HomeClient({
       text-white
       "
     >
-
-
+      {databaseUnavailable && (
+        <section className="mx-6 mt-8 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-6 md:mx-12">
+          <h1 className="text-2xl font-black">NIPFLIX Preview</h1>
+          <p className="mt-2 text-gray-300">
+            The database-backed catalog is unavailable in this local preview.
+            No sample or fake content is displayed.
+          </p>
+        </section>
+      )}
 
       {
         featured && (

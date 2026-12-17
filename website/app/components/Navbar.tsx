@@ -4,233 +4,97 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-
-export default function Navbar(){
-
+export default function Navbar() {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
 
-  const [open,setOpen] = useState(false);
-  const [search,setSearch] = useState("");
-
-
-
-  function searchMovie(){
-
-    if(!search.trim()) return;
-
-    router.push(
-      `/search?q=${encodeURIComponent(search)}`
-    );
-
+  function submitSearch() {
+    const query = search.trim();
+    if (!query) return;
+    router.push(`/search?q=${encodeURIComponent(query)}`);
     setSearch("");
-
+    setOpen(false);
   }
 
-
-
   return (
-
-    <header
-      className="
-      fixed
-      top-0
-      left-0
-      right-0
-      z-50
-      bg-gradient-to-b
-      from-black
-      via-black/80
-      to-transparent
-      "
-    >
-
-      <div
-        className="
-        h-20
-        px-6
-        md:px-12
-        flex
-        items-center
-        justify-between
-        gap-6
-        "
-      >
-
-
-        <Link
-          href="/"
-          className="
-          text-red-600
-          text-4xl
-          font-black
-          "
-        >
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-black/75 backdrop-blur-xl">
+      <div className="mx-auto flex h-20 max-w-[1600px] items-center gap-5 px-5 md:px-10">
+        <Link href="/" className="shrink-0 text-3xl font-black tracking-tight text-red-600 md:text-4xl" aria-label="NIPFLIX home">
           NIPFLIX
         </Link>
 
-
-
-        <nav
-          className="
-          hidden
-          md:flex
-          gap-8
-          font-bold
-          "
-        >
-
-          <Link href="/">
-            Home
-          </Link>
-
-          <Link href="/my-list">
-            My List
-          </Link>
-
-          <Link href="/admin">
-            Admin
-          </Link>
-
+        <nav className="hidden items-center gap-7 text-sm font-bold text-gray-300 md:flex" aria-label="Primary navigation">
+          <Link className="transition hover:text-white" href="/">Home</Link>
+          <Link className="transition hover:text-white" href="/search">Browse</Link>
+          <Link className="transition hover:text-white" href="/tv-shows">TV Shows</Link>
+          <Link className="transition hover:text-white" href="/my-list">My List</Link>
         </nav>
 
-
-
-
-
-        <div
-          className="
-          hidden
-          lg:flex
-          flex-1
-          max-w-md
-          "
+        <form
+          className="ml-auto hidden w-full max-w-sm lg:block"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitSearch();
+          }}
         >
-
+          <label className="sr-only" htmlFor="site-search">Search NIPFLIX</label>
           <input
+            id="site-search"
             value={search}
-            onChange={(e)=>setSearch(e.target.value)}
-            onKeyDown={(e)=>{
-              if(e.key==="Enter") searchMovie();
-            }}
-            placeholder="Search movies..."
-            className="
-            w-full
-            bg-black/70
-            border
-            border-white/20
-            rounded-xl
-            px-5
-            py-3
-            text-white
-            "
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Titles, people, genres"
+            className="w-full rounded-full border border-white/10 bg-white/8 px-5 py-3 text-sm text-white placeholder:text-gray-500"
           />
+        </form>
 
-        </div>
-
-
-
-
-
-        <div
-          className="
-          flex
-          items-center
-          gap-4
-          "
-        >
-
-          <div
-            className="
-            w-11
-            h-11
-            rounded-md
-            bg-red-600
-            flex
-            items-center
-            justify-center
-            font-black
-            "
-          >
-            E
-          </div>
-
-
-
+        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-bold text-gray-200 hover:text-white sm:block">
+            Sign in
+          </Link>
+          <Link href="/profile" className="grid h-10 w-10 place-items-center rounded-full bg-red-600 text-sm font-black" aria-label="Profiles">
+            P
+          </Link>
           <button
-            onClick={()=>setOpen(!open)}
-            className="
-            md:hidden
-            bg-red-600
-            w-11
-            h-11
-            rounded-xl
-            "
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="grid h-10 w-10 place-items-center rounded-full border border-white/10 md:hidden"
+            aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
           >
-            ☰
+            {open ? "×" : "☰"}
           </button>
-
-
         </div>
-
-
       </div>
 
-
-
-
       {open && (
-
-        <div
-          className="
-          mx-5
-          bg-black
-          border
-          border-white/20
-          rounded-2xl
-          p-6
-          space-y-5
-          "
-        >
-
-          <Link href="/" className="block font-bold">
-            Home
-          </Link>
-
-          <Link href="/my-list" className="block font-bold">
-            My List
-          </Link>
-
-          <Link href="/admin" className="block font-bold">
-            Admin
-          </Link>
-
-
-          <input
-            value={search}
-            onChange={(e)=>setSearch(e.target.value)}
-            onKeyDown={(e)=>{
-              if(e.key==="Enter") searchMovie();
+        <nav className="border-t border-white/10 bg-black/95 px-5 py-5 md:hidden" aria-label="Mobile navigation">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitSearch();
             }}
-            placeholder="Search movies..."
-            className="
-            w-full
-            bg-neutral-900
-            border
-            border-white/20
-            rounded-xl
-            px-4
-            py-3
-            "
-          />
-
-
-        </div>
-
+            className="mb-5"
+          >
+            <label className="sr-only" htmlFor="mobile-site-search">Search NIPFLIX</label>
+            <input
+              id="mobile-site-search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search titles"
+              className="w-full rounded-xl border border-white/10 bg-white/8 px-4 py-3"
+            />
+          </form>
+          <div className="grid gap-1 text-lg font-bold">
+            <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/">Home</Link>
+            <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/search">Browse</Link>
+            <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/tv-shows">TV Shows</Link>
+            <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/my-list">My List</Link>
+            <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/profile">Profiles</Link>
+            <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/login">Sign in</Link>
+          </div>
+        </nav>
       )}
-
-
     </header>
-
   );
-
 }

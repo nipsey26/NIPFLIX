@@ -28,14 +28,14 @@ export default function MovieRow({
 
     <section
       className="
-      mb-12
+      mb-10
       "
     >
 
 
       <div
         className="
-        px-6
+        px-5
         md:px-12
         mb-5
         flex
@@ -47,7 +47,7 @@ export default function MovieRow({
 
         <h2
           className="
-          text-2xl
+          text-xl
           md:text-3xl
           font-black
           "
@@ -80,7 +80,7 @@ export default function MovieRow({
         flex
         gap-5
         overflow-x-auto
-        px-6
+        px-5
         md:px-12
         pb-5
         scrollbar-hide

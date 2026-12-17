@@ -74,15 +74,13 @@ export async function POST(request: Request) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: 60 * 60 * 24,
       path: "/",
     });
 
     return response;
 
-  } catch (error) {
-    console.error(error);
-
+  } catch {
     return NextResponse.json(
       { error: "Something went wrong" },
       { status: 500 }

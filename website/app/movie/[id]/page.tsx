@@ -15,25 +15,32 @@ export default async function MoviePage({
 
 
 
-  const movie = await prisma.movie.findFirst({
-
-    where: {
-
-      OR: [
-
-        {
-          id,
-        },
-
-        {
-          tmdbId:id,
-        },
-
-      ],
-
-    },
-
-  });
+  let movie = null;
+  try {
+    movie = await prisma.movie.findFirst({
+      where: {
+        OR: [
+          { id },
+          { tmdbId:id },
+        ],
+      },
+    });
+  } catch {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6 text-center">
+        <div>
+          <p className="text-sm font-black uppercase tracking-[0.35em] text-red-500">NIPFLIX</p>
+          <h1 className="mt-3 text-3xl font-black">Database unavailable</h1>
+          <p className="mt-3 max-w-md text-gray-400">
+            Movie details cannot be loaded until the database connection is configured.
+          </p>
+          <Link href="/" className="mt-6 inline-block rounded-xl bg-white px-5 py-3 font-black text-black">
+            Return home
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
 
 
@@ -71,33 +78,20 @@ export default async function MoviePage({
 
 
 
-  const suggestions = await prisma.movie.findMany({
-
-    where: {
-
-      published:true,
-
-      category: movie.category
-        ? movie.category
-        : undefined,
-
-      NOT: {
-
-        id: movie.id,
-
+  let suggestions: any[] = [];
+  try {
+    suggestions = await prisma.movie.findMany({
+      where: {
+        published:true,
+        category: movie.category ? movie.category : undefined,
+        NOT: { id: movie.id },
       },
-
-    },
-
-    take:12,
-
-    orderBy:{
-
-      createdAt:"desc",
-
-    },
-
-  });
+      take:12,
+      orderBy:{ createdAt:"desc" },
+    });
+  } catch {
+    suggestions = [];
+  }
 
 
 
@@ -281,56 +275,22 @@ export default async function MoviePage({
 
 
 
-            {
-              movie.videoUrl ? (
-
-                <Link
-
-                  href={`/player/${movie.id}`}
-
-                  className="
-                  bg-white
-                  text-black
-                  px-10
-                  py-5
-                  rounded-xl
-                  font-black
-                  text-xl
-                  "
-                >
-
-                  ▶ Play
-
-                </Link>
-
-              ) : (
-
-<Link
-
-href={`/player/${movie.id}`}
-
-className="
-bg-white
-text-black
-px-10
-py-5
-rounded-xl
-font-black
-text-xl
-flex
-items-center
-gap-3
-"
-
->
-
-▶ Play
-
-</Link>
-
-              )
-
-            }
+            {movie.published && movie.available ? (
+              <Link
+                href={`/player/${movie.id}`}
+                className="rounded-xl bg-white px-10 py-5 text-xl font-black text-black"
+              >
+                ▶ Play
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="cursor-not-allowed rounded-xl bg-white/10 px-10 py-5 text-xl font-black text-gray-400"
+              >
+                Playback unavailable
+              </button>
+            )}
 
 
 

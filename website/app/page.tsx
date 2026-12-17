@@ -3,36 +3,32 @@ import HomeClient from "./components/HomeClient";
 
 
 export default async function HomePage(){
+  let movies: Awaited<ReturnType<typeof prisma.movie.findMany>> = [];
+  let featured: Awaited<ReturnType<typeof prisma.movie.findFirst>> = null;
+  let databaseUnavailable = false;
 
+  try {
+    movies = await prisma.movie.findMany({
+      where:{
+        published:true,
+      },
+      orderBy:{
+        createdAt:"desc",
+      },
+    });
 
-  const movies = await prisma.movie.findMany({
-
-    where:{
-      published:true,
-    },
-
-    orderBy:{
-      createdAt:"desc",
-    },
-
-  });
-
-
-
-
-
-  const featured = await prisma.movie.findFirst({
-
-    where:{
-      published:true,
-      featured:true,
-    },
-
-    orderBy:{
-      createdAt:"desc",
-    },
-
-  });
+    featured = await prisma.movie.findFirst({
+      where:{
+        published:true,
+        featured:true,
+      },
+      orderBy:{
+        createdAt:"desc",
+      },
+    });
+  } catch {
+    databaseUnavailable = true;
+  }
 
 
 
@@ -77,8 +73,7 @@ export default async function HomePage(){
   return (
 
     <HomeClient
-
-
+      databaseUnavailable={databaseUnavailable}
       featured={
         featured || movies[0]
       }

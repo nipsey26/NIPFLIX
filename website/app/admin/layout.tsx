@@ -8,151 +8,64 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-
   const user = await getCurrentUser();
-
-
   if (!user || user.role !== "ADMIN") {
     redirect("/admin-login");
   }
 
-
   return (
-    <div className="min-h-screen bg-[#0b0b0b] text-white flex">
-
-      <aside
-        className="
-        hidden
-        lg:flex
-        w-72
-        bg-neutral-950
-        border-r
-        border-white/10
-        flex-col
-        fixed
-        left-0
-        top-0
-        bottom-0
-        "
-      >
-
-        <div className="p-8">
-
-          <h1 className="text-red-600 text-5xl font-black">
+    <div className="min-h-screen bg-[#080808] text-white">
+      <aside className="fixed bottom-0 left-0 top-0 hidden w-64 flex-col border-r border-white/8 bg-[#0d0d0d] lg:flex">
+        <div className="px-7 pb-7 pt-8">
+          <Link href="/admin" className="text-3xl font-black tracking-tight text-red-600">
             NIPFLIX
-          </h1>
-
-          <p className="text-gray-500 mt-2">
+          </Link>
+          <p className="mt-2 text-xs font-bold uppercase tracking-[0.28em] text-gray-500">
             Admin Studio
           </p>
-
         </div>
-
-
-        <nav className="flex-1 px-6 space-y-2">
-
-          <Link href="/admin" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            📊 Dashboard
-          </Link>
-
-          <Link href="/admin/movies" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            🎬 Movies
-          </Link>
-
-          <Link href="/admin/tv" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            📺 TV Shows
-          </Link>
-
-          <Link href="/admin/videos" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            🎥 Video Library
-          </Link>
-
-          <Link href="/admin/content" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            🏷️ Genres & People
-          </Link>
-
-          <Link href="/admin/users" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            👥 Users
-          </Link>
-
-          <Link href="/admin/subscriptions" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            💳 Subscriptions
-          </Link>
-
-          <Link href="/admin/revenue" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            💰 Revenue
-          </Link>
-
-          <Link href="/admin/analytics" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            📈 Analytics
-          </Link>
-
-          <Link href="/admin/settings" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
-            ⚙️ Settings
-          </Link>
-
+        <nav className="flex-1 space-y-1 px-4" aria-label="Admin navigation">
+          {[
+            ["Dashboard", "/admin", "▦"],
+            ["Movies", "/admin/movies", "▶"],
+            ["TV Shows", "/admin/tv", "TV"],
+            ["Media", "/admin/videos", "■"],
+            ["Genres & People", "/admin/content", "◎"],
+            ["Users", "/admin/users", "●"],
+            ["Subscriptions", "/admin/subscriptions", "$"],
+            ["Revenue", "/admin/revenue", "↗"],
+            ["Analytics", "/admin/analytics", "∿"],
+            ["Settings", "/admin/settings", "⚙"],
+          ].map(([label, href, icon]) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-gray-300 transition hover:bg-white/6 hover:text-white"
+            >
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/5 text-xs text-red-400">
+                {icon}
+              </span>
+              {label}
+            </Link>
+          ))}
         </nav>
-
-
-        <div className="p-6 border-t border-white/10">
-
-          <Link
-            href="/"
-            className="
-            flex
-            items-center
-            justify-center
-            rounded-2xl
-            bg-red-600
-            py-4
-            font-black
-            text-lg
-            "
-          >
-            🏠 Back to NIPFLIX
+        <div className="border-t border-white/8 p-4">
+          <Link href="/" className="block rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-bold text-gray-200 hover:border-white/20">
+            View NIPFLIX
           </Link>
-
         </div>
-
       </aside>
 
-
-      <div className="lg:hidden fixed top-6 left-6 right-6 z-50 flex justify-between">
-
+      <div className="fixed left-5 right-5 top-5 z-50 flex justify-between lg:hidden">
         <AdminMobileMenu />
-
-        <Link
-          href="/"
-          className="
-          w-16
-          h-16
-          bg-red-600
-          rounded-2xl
-          flex
-          items-center
-          justify-center
-          text-3xl
-          "
-        >
-          🏠
+        <Link href="/" className="grid h-16 w-16 place-items-center rounded-2xl bg-red-600 text-xl font-black" aria-label="View NIPFLIX">
+          N
         </Link>
-
       </div>
 
-
-      <main
-        className="
-        flex-1
-        lg:ml-72
-        pt-28
-        px-6
-        md:px-10
-        pb-20
-        "
-      >
+      <main className="min-h-screen px-5 pb-16 pt-28 lg:ml-64 lg:px-8 lg:pt-8">
         {children}
       </main>
-
     </div>
   );
 }

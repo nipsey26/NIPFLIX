@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Profile = {
   id: string;
@@ -21,6 +22,7 @@ const avatars = [
 ];
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState("😀");
@@ -61,7 +63,19 @@ export default function ProfilePage() {
     loadProfiles();
   }
 
+  async function selectProfile(id: string) {
+    // Profile selection is represented locally until profile-session support is added.
+    window.localStorage.setItem("nipflix-active-profile", id);
+  }
+
+  async function logout() {
+    await fetch("/api/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
   async function deleteProfile(id: string) {
+    if (!confirm("Delete this profile?")) return;
     await fetch("/api/profile/delete", {
       method: "POST",
       headers: {
@@ -78,7 +92,7 @@ export default function ProfilePage() {
   return (
     <main className="min-h-screen bg-black text-white px-6 py-32">
 
-      <h1 className="text-5xl font-black mb-12 text-center">
+      <h1 className="text-4xl md:text-5xl font-black mb-12 text-center">
         Who's Watching?
       </h1>
 
@@ -95,6 +109,15 @@ export default function ProfilePage() {
               {profile.avatar}
             </div>
 
+            <div className="mx-auto mt-10 max-w-xl text-center">
+              <button
+                onClick={logout}
+                className="rounded-xl border border-white/15 px-6 py-3 font-bold"
+              >
+                Sign out
+              </button>
+            </div>
+
             <h2 className="text-2xl font-black">
               {profile.name}
             </h2>
@@ -106,8 +129,14 @@ export default function ProfilePage() {
             )}
 
             <button
+              onClick={() => selectProfile(profile.id)}
+              className="mt-5 w-full rounded-lg bg-white px-4 py-2 font-black text-black"
+            >
+              Use Profile
+            </button>
+            <button
               onClick={() => deleteProfile(profile.id)}
-              className="mt-6 bg-red-600 px-4 py-2 rounded-lg"
+              className="mt-3 w-full rounded-lg border border-red-500/40 px-4 py-2 text-red-300"
             >
               Delete
             </button>
