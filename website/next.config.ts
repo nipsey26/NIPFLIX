@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "peach.blender.org",
       },
+      {
+        protocol: "https",
+        hostname: "archive.org",
+      },
 
     ],
 

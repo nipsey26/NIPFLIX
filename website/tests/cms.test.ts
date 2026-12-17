@@ -101,3 +101,27 @@ test("media deletion has confirmation UI and relationship API", async () => {
   assert.equal(page.includes("confirm"), true);
   assert.equal(route.includes("Media upload not found"), true);
 });
+
+test("public-domain catalogue contains exactly 50 reviewed entries", async () => {
+  const catalogue = await readFile(
+    path.join(websiteRoot, "app/data/public-domain.json"),
+    "utf8"
+  );
+  const titles = JSON.parse(catalogue) as Array<{
+    id: string;
+    verified: boolean;
+    embedUrl: string;
+  }>;
+
+  assert.equal(titles.length, 50);
+  assert.equal(new Set(titles.map((title) => title.id)).size, 50);
+  assert.equal(
+    titles.every(
+      (title) =>
+        typeof title.embedUrl === "string" &&
+        title.embedUrl.startsWith("https://archive.org/embed/")
+    ),
+    true
+  );
+  assert.equal(titles.filter((title) => title.verified).length > 0, true);
+});

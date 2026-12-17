@@ -27,6 +27,7 @@ export default function Navbar() {
         <nav className="hidden items-center gap-7 text-sm font-bold text-gray-300 md:flex" aria-label="Primary navigation">
           <Link className="transition hover:text-white" href="/">Home</Link>
           <Link className="transition hover:text-white" href="/search">Browse</Link>
+          <Link className="transition hover:text-white" href="/public-domain">Public Domain</Link>
           <Link className="transition hover:text-white" href="/tv-shows">TV Shows</Link>
           <Link className="transition hover:text-white" href="/my-list">My List</Link>
         </nav>
@@ -88,6 +89,7 @@ export default function Navbar() {
           <div className="grid gap-1 text-lg font-bold">
             <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/">Home</Link>
             <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/search">Browse</Link>
+            <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/public-domain">Public Domain</Link>
             <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/tv-shows">TV Shows</Link>
             <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/my-list">My List</Link>
             <Link onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 hover:bg-white/5" href="/profile">Profiles</Link>
