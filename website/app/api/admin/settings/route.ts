@@ -88,6 +88,19 @@ export async function PATCH(
 
     const existing =
       await prisma.siteSettings.findFirst();
+    const allowedFields: Record<string, unknown> = {};
+    for (const key of [
+      "siteName",
+      "description",
+      "logo",
+      "heroTitle",
+      "heroDescription",
+      "maintenance",
+    ]) {
+      if (Object.prototype.hasOwnProperty.call(body, key)) {
+        allowedFields[key] = body[key];
+      }
+    }
 
 
 
@@ -99,13 +112,13 @@ export async function PATCH(
             id: existing.id
           },
 
-          data: body
+          data: allowedFields
 
         })
 
       : await prisma.siteSettings.create({
 
-          data: body
+          data: allowedFields
 
         });
 

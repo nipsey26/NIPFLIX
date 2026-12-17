@@ -2,9 +2,24 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import bcrypt from "bcryptjs";
 import { createSession } from "@/app/lib/auth";
+import { checkRateLimit } from "@/app/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
+    const limit = checkRateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many attempts" },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await request.json();
 
     const { email, password } = body;
@@ -16,16 +31,19 @@ export async function POST(request: Request) {
       );
     }
 
+    const cleanEmail =
+      typeof email === "string" ? email.trim().toLowerCase().slice(0, 254) : "";
+
     const user = await prisma.user.findUnique({
       where: {
-        email,
+        email: cleanEmail,
       },
     });
 
     if (!user) {
       return NextResponse.json(
-        { error: "User not found" },
-        { status: 404 }
+        { error: "Invalid email or password" },
+        { status: 401 }
       );
     }
 
@@ -36,12 +54,12 @@ export async function POST(request: Request) {
 
     if (!passwordMatch) {
       return NextResponse.json(
-        { error: "Incorrect password" },
+        { error: "Invalid email or password" },
         { status: 401 }
       );
     }
 
-    const session = await createSession(user.id);
+    const session = await createSession(user.id, user.role);
 
     const response = NextResponse.json({
       message: "Login successful",
@@ -55,6 +73,7 @@ export async function POST(request: Request) {
     response.cookies.set("session", session, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
       maxAge: 60 * 60 * 24 * 7,
       path: "/",
     });

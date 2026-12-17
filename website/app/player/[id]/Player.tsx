@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export default function Player({
   movie,
@@ -8,20 +8,31 @@ export default function Player({
   movie: any;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [playbackUrl, setPlaybackUrl] = useState("");
+  const [playbackError, setPlaybackError] = useState("");
 
   useEffect(() => {
-    fetch("/api/movies/view", {
+    let cancelled = false;
+
+    fetch(`/api/playback/${movie.id}`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id: movie.id,
-      }),
-    });
+      headers: { "Content-Type": "application/json" },
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Video unavailable");
+        if (!cancelled) setPlaybackUrl(data.url);
+      })
+      .catch((error) => {
+        if (!cancelled) setPlaybackError(error.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [movie.id]);
 
-  const url = movie.videoUrl || "";
+  const url = playbackUrl;
 
   const player = useMemo(() => {
     if (!url) return null;
@@ -116,6 +127,22 @@ export default function Player({
   }
 
   if (!player) {
+    if (playbackError) {
+      return (
+        <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-black text-white">
+          <h2 className="text-3xl font-bold">{playbackError}</h2>
+        </div>
+      );
+    }
+
+    if (!playbackUrl) {
+      return (
+        <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-black text-white">
+          <h2 className="text-3xl font-bold">Loading video...</h2>
+        </div>
+      );
+    }
+
     return (
       <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-black text-white">
         <h2 className="text-3xl font-bold">

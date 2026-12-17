@@ -7,6 +7,62 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum MediaProvider {
+  BUNNY
+  DIRECT
+  TMDB_METADATA
+  OTHER
+}
+
+enum UploadStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  INCOMPLETE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  PAUSED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSING
+  VERIFIED
+  IGNORED
+  FAILED
+}
+
 model User {
   id        String   @id @default(cuid())
   name      String
@@ -14,28 +70,47 @@ model User {
   password  String
   role      String   @default("USER")
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  profiles      Profile[]
-  myList        MyList[]
-  watchProgress WatchProgress[]
+  profiles            Profile[]
+  myList              MyList[]
+  watchProgress       WatchProgress[]
+  subscriptions       Subscription[]
+  paymentTransactions PaymentTransaction[]
+  sessions            Session[]
+  auditLogs           AuditLog[]           @relation("AuditActor")
+  securityEvents      SecurityEvent[]
 }
 
 model Profile {
-  id        String   @id @default(cuid())
-  name      String
-  avatar    String
-  kids      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id             String   @id @default(cuid())
+  name           String
+  avatar         String
+  kids           Boolean  @default(false)
+  language       String   @default("en")
+  maturityRating String   @default("ALL")
+  autoplay       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  myList        MyList[]
+  watchProgress WatchProgress[]
+
+  @@unique([id, userId])
+  @@index([userId])
 }
 
 model MyList {
   id String @id @default(cuid())
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  profileId String?
+  profile   Profile? @relation(fields: [profileId, userId], references: [id, userId], onDelete: Cascade)
 
   mediaId   String
   mediaType String
@@ -46,92 +121,432 @@ model MyList {
 
   createdAt DateTime @default(now())
 
-  @@unique([userId, mediaId, mediaType])
+  @@index([userId, createdAt])
+  @@index([profileId, createdAt])
+  @@index([profileId, mediaId, mediaType])
 }
 
 model WatchProgress {
   id String @id @default(cuid())
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  mediaId   String
-  mediaType String
+  profileId String?
+  profile   Profile? @relation(fields: [profileId, userId], references: [id, userId], onDelete: Cascade)
+
+  mediaId       String
+  mediaType     String
+  seasonNumber  Int?
+  episodeNumber Int?
 
   title      String
   posterPath String?
   overview   String?
 
   progress Float @default(0)
+  duration Int?
+  position Int?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  @@index([userId, updatedAt])
+  @@index([profileId, updatedAt])
+  @@index([profileId, mediaId, mediaType, seasonNumber, episodeNumber])
+}
+
+model Genre {
+  id   String @id @default(cuid())
+  name String @unique
+  slug String @unique
+
+  movies  MovieGenre[]
+  tvShows TVShowGenre[]
+}
+
+model Person {
+  id       String  @id @default(cuid())
+  name     String
+  tmdbId   String? @unique
+  imageUrl String?
+
+  movieCredits   MoviePerson[]
+  episodeCredits EpisodePerson[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([userId, mediaId, mediaType])
+  @@index([name])
 }
 
 model Movie {
-  id String @id @default(cuid())
-
-  title String
-
+  id          String  @id @default(cuid())
+  title       String
   description String?
+  poster      String
+  backdrop    String?
+  videoUrl    String?
+  trailerUrl  String?
+  category    String?
+  year        Int?
+  tmdbId      String? @unique
+  sourceType  String  @default("tmdb")
 
-  poster String
+  status    ContentStatus @default(DRAFT)
+  available Boolean       @default(false)
+  views     Int           @default(0)
+  featured  Boolean       @default(false)
+  published Boolean       @default(true)
 
-  backdrop String?
-
-  videoUrl String?
-
-  trailerUrl String?
-
-  category String?
-
-  year Int?
-
-  tmdbId String? @unique
-
-  sourceType String @default("tmdb")
-
-  available Boolean @default(false)
-
-  views Int @default(0)
-
-  featured Boolean @default(false)
-
-  published Boolean @default(true)
-
-  // Bunny Stream
-  bunnyVideoId String? @unique
-  bunnyGuid String?
-  bunnyStatus Int?
-  bunnyLength Int?
+  bunnyVideoId   String? @unique
+  bunnyGuid      String?
+  bunnyStatus    Int?
+  bunnyLength    Int?
   bunnyThumbnail String?
-  bunnyPreview String?
-  bunnyHlsUrl String?
-  bunnyMp4Url String?
+  bunnyPreview   String?
+  bunnyHlsUrl    String?
+  bunnyMp4Url    String?
+
+  releaseDate    DateTime?
+  runtimeMinutes Int?
+  ageRating      String?
 
   createdAt DateTime @default(now())
-
   updatedAt DateTime @updatedAt
+
+  genres MovieGenre[]
+  people MoviePerson[]
+  media  MediaUpload[]
+
+  @@index([status, published, available])
+  @@index([featured, createdAt])
+  @@index([category, year])
+}
+
+model MovieGenre {
+  movieId String
+  genreId String
+  movie   Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@index([genreId])
+}
+
+model MoviePerson {
+  id            String  @id @default(cuid())
+  movieId       String
+  personId      String
+  role          String
+  characterName String?
+  billingOrder  Int?
+
+  movie  Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([movieId, personId, role, characterName])
+  @@index([personId])
+}
+
+model TVShow {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  poster      String?
+  backdrop    String?
+  trailerUrl  String?
+  tmdbId      String?       @unique
+  category    String?
+  year        Int?
+  ageRating   String?
+  status      ContentStatus @default(DRAFT)
+  published   Boolean       @default(false)
+  featured    Boolean       @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  seasons TVSeason[]
+  genres  TVShowGenre[]
+}
+
+model TVShowGenre {
+  tvShowId String
+  genreId  String
+  tvShow   TVShow @relation(fields: [tvShowId], references: [id], onDelete: Cascade)
+  genre    Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([tvShowId, genreId])
+  @@index([genreId])
+}
+
+model TVSeason {
+  id           String        @id @default(cuid())
+  tvShowId     String
+  seasonNumber Int
+  title        String?
+  description  String?
+  poster       String?
+  tmdbId       String?
+  releaseDate  DateTime?
+  status       ContentStatus @default(DRAFT)
+  published    Boolean       @default(false)
+
+  tvShow   TVShow    @relation(fields: [tvShowId], references: [id], onDelete: Cascade)
+  episodes Episode[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tvShowId, seasonNumber])
+  @@index([tvShowId, status])
+}
+
+model Episode {
+  id             String        @id @default(cuid())
+  seasonId       String
+  episodeNumber  Int
+  title          String
+  description    String?
+  artwork        String?
+  runtimeMinutes Int?
+  releaseDate    DateTime?
+  tmdbId         String?
+  ageRating      String?
+  status         ContentStatus @default(DRAFT)
+  published      Boolean       @default(false)
+  available      Boolean       @default(false)
+
+  season TVSeason        @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  media  MediaUpload[]
+  people EpisodePerson[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([seasonId, episodeNumber])
+  @@index([status, published, available])
+}
+
+model EpisodePerson {
+  id            String  @id @default(cuid())
+  episodeId     String
+  personId      String
+  role          String
+  characterName String?
+  billingOrder  Int?
+
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  person  Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([episodeId, personId, role, characterName])
+  @@index([personId])
+}
+
+model MediaUpload {
+  id              String        @id @default(cuid())
+  provider        MediaProvider
+  providerVideoId String?
+  providerGuid    String?
+  status          UploadStatus  @default(PENDING)
+  providerStatus  Int?
+  fileName        String?
+  mimeType        String?
+  byteSize        BigInt?
+  hlsUrl          String?
+  mp4Url          String?
+  thumbnailUrl    String?
+  previewUrl      String?
+  failureReason   String?
+  verifiedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  movieId   String?
+  movie     Movie?   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  episodeId String?
+  episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerVideoId])
+  @@index([movieId, status])
+  @@index([episodeId, status])
+  @@index([status, createdAt])
+}
+
+model SubscriptionPlan {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  providerPriceId String?
+  currency        String   @default("USD")
+  amountMinor     Int
+  interval        String
+  trialDays       Int      @default(0)
+  active          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  subscriptions Subscription[]
+
+  @@index([active, interval])
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  userId                 String
+  planId                 String
+  provider               String
+  providerCustomerId     String?
+  providerSubscriptionId String?
+  status                 SubscriptionStatus @default(INCOMPLETE)
+  cancelAtPeriodEnd      Boolean            @default(false)
+  canceledAt             DateTime?
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  trialEndsAt            DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  transactions PaymentTransaction[]
+
+  @@unique([provider, providerSubscriptionId])
+  @@index([userId, status])
+  @@index([provider, providerSubscriptionId])
+  @@index([status, currentPeriodEnd])
+}
+
+model PaymentTransaction {
+  id                 String        @id @default(cuid())
+  userId             String?
+  subscriptionId     String?
+  provider           String
+  providerPaymentId  String
+  providerCustomerId String?
+  status             PaymentStatus @default(PENDING)
+  amountMinor        Int
+  currency           String
+  feeMinor           Int?
+  refundedMinor      Int           @default(0)
+  netMinor           Int?
+  paidAt             DateTime?
+  failedAt           DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  refunds      Refund[]
+
+  @@unique([provider, providerPaymentId])
+  @@index([userId, status])
+  @@index([subscriptionId, status])
+  @@index([status, createdAt])
+}
+
+model Refund {
+  id                String       @id @default(cuid())
+  transactionId     String
+  provider          String
+  providerRefundId  String
+  providerPaymentId String?
+  status            RefundStatus @default(PENDING)
+  amountMinor       Int
+  currency          String
+  reason            String?
+  processedAt       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  transaction PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerRefundId])
+  @@index([transactionId, status])
+  @@index([status, createdAt])
+}
+
+model WebhookEvent {
+  id                   String        @id @default(cuid())
+  provider             String
+  providerEventId      String
+  status               WebhookStatus @default(RECEIVED)
+  eventType            String
+  payloadHash          String
+  processedAt          DateTime?
+  failureReason        String?
+  processingStartedAt  DateTime?
+  processingExpiresAt  DateTime?
+  processingAttempt    Int           @default(0)
+  processingOwnerToken String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@unique([provider, providerEventId])
+  @@index([status, createdAt])
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  eventType String
+  severity  String
+  ipAddress String?
+  userAgent String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([eventType, createdAt])
+  @@index([severity, createdAt])
 }
 
 model SiteSettings {
-  id String @id @default(cuid())
-
-  siteName String @default("NIPFLIX")
-
-  description String?
-
-  logo String?
-
-  heroTitle String?
-
+  id              String   @id @default(cuid())
+  siteName        String   @default("NIPFLIX")
+  description     String?
+  logo            String?
+  heroTitle       String?
   heroDescription String?
-
-  maintenance Boolean @default(false)
-
-  createdAt DateTime @default(now())
-
-  updatedAt DateTime @updatedAt
+  maintenance     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

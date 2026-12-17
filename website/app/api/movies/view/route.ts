@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
+import { getCurrentUser } from "@/app/lib/auth";
 
 
 
@@ -8,7 +9,13 @@ export async function POST(
 ) {
 
   try {
-
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
 
     const body =
       await request.json();
@@ -16,7 +23,7 @@ export async function POST(
 
 
     const id =
-      body.id;
+      typeof body.id === "string" ? body.id.trim() : "";
 
 
 
@@ -43,6 +50,22 @@ export async function POST(
 
 
     const movie =
+      await prisma.movie.findFirst({
+        where: {
+          id,
+          published: true,
+          available: true,
+        },
+      });
+
+    if (!movie) {
+      return NextResponse.json(
+        { error: "Video unavailable" },
+        { status: 404 }
+      );
+    }
+
+    const updated =
       await prisma.movie.update({
 
         where:{
@@ -75,7 +98,7 @@ export async function POST(
 
       success:true,
 
-      views:movie.views
+      views: updated.views
 
     });
 

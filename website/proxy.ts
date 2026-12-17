@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { jwtVerify } from "jose";
 
 
-export function proxy(
+export async function proxy(
   request: NextRequest
 ) {
 
@@ -25,6 +26,8 @@ export function proxy(
   const publicRoutes = [
 
     "/login",
+
+    "/admin-login",
 
     "/register",
 
@@ -71,14 +74,33 @@ export function proxy(
     if (!session) {
 
       return NextResponse.redirect(
-
-        new URL(
-          "/login",
-          request.url
-        )
-
+        new URL("/admin-login", request.url)
       );
 
+    }
+
+    if (!process.env.AUTH_SECRET) {
+      return NextResponse.redirect(
+        new URL("/admin-login", request.url)
+      );
+    }
+
+    let role: unknown = null;
+
+    try {
+      const { payload } = await jwtVerify(
+        session,
+        new TextEncoder().encode(process.env.AUTH_SECRET)
+      );
+      role = payload.role;
+    } catch {
+      role = null;
+    }
+
+    if (role !== "ADMIN") {
+      return NextResponse.redirect(
+        new URL("/admin-login", request.url)
+      );
     }
 
   }

@@ -33,6 +33,11 @@ export default function AdminMobileMenu() {
       icon:"🎥",
       href:"/admin/videos",
     },
+    {
+      name:"Genres & People",
+      icon:"🏷️",
+      href:"/admin/content",
+    },
 
     {
       name:"Users",
@@ -110,7 +115,8 @@ export default function AdminMobileMenu() {
           absolute
           left-0
           top-24
-          w-80
+          w-[calc(100vw-3rem)]
+          max-w-80
           bg-neutral-950
           border
           border-white/10

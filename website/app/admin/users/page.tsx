@@ -371,22 +371,6 @@ export default function AdminUsersPage(){
 
 
 
-              <button
-
-                className="
-                mt-6
-                w-full
-                bg-red-600
-                rounded-xl
-                py-3
-                font-black
-                "
-
-              >
-
-                Manage User
-
-              </button>
 
 
             </div>

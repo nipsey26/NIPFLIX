@@ -1,188 +1,121 @@
-import { prisma } from "@/app/lib/prisma";
-import AdminImportMovies from "@/app/components/AdminImportMovies";
 import Link from "next/link";
 
 export default async function AdminDashboard() {
-
-  const movieCount = await prisma.movie.count();
-
-  const userCount = await prisma.user.count();
-
-  const featuredCount = await prisma.movie.count({
-    where: {
-      featured: true,
-    },
-  });
-
-  const availableCount = await prisma.movie.count({
-    where: {
-      available: true,
-    },
-  });
-
-  const publishedCount = await prisma.movie.count({
-    where: {
-      published: true,
-    },
-  });
-
-  const views = await prisma.movie.aggregate({
-    _sum: {
-      views: true,
-    },
-  });
-
-  const latestMovies = await prisma.movie.findMany({
-    orderBy: {
-      createdAt: "desc",
-    },
-    take: 6,
-    select: {
-      id: true,
-      title: true,
-      poster: true,
-      year: true,
-      videoUrl: true,
-    },
-  });
-
   return (
-    <main className="space-y-10">
-
-      <section className="rounded-3xl bg-neutral-950 border border-white/10 p-10">
-
-        <p className="text-red-500 tracking-[0.4em] font-black">
-          NIPFLIX STUDIO
+    <main className="space-y-8">
+      <section className="rounded-3xl border border-white/10 bg-neutral-950 p-6 md:p-10">
+        <p className="text-sm font-black uppercase tracking-[0.35em] text-red-500">
+          NIPFLIX Studio
         </p>
-
-        <h1 className="mt-6 text-6xl font-black">
-          Welcome Back Admin
-        </h1>
-
-        <p className="mt-5 text-gray-400 text-xl">
-          Manage your movies, YouTube links and MP4 streaming library.
+        <h1 className="mt-3 text-4xl font-black md:text-6xl">Content Control</h1>
+        <p className="mt-3 max-w-2xl text-gray-400">
+          Manage licensed movies, television, publishing, and provider media.
         </p>
-
       </section>
 
-      <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-5">
+      <AdminDashboardData />
 
-        <Stat title="Movies" value={movieCount} color="bg-red-600" />
-
-        <Stat title="Users" value={userCount} color="bg-blue-600" />
-
-        <Stat title="Views" value={views._sum.views || 0} color="bg-green-600" />
-
-        <Stat title="Featured" value={featuredCount} color="bg-yellow-500 text-black" />
-
-        <Stat title="Available" value={availableCount} color="bg-purple-600" />
-
-        <Stat title="Published" value={publishedCount} color="bg-neutral-800" />
-
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <DashboardLink href="/admin/movies" title="Movies" description="Create, edit, publish" />
+        <DashboardLink href="/admin/tv" title="TV Shows" description="Shows, seasons, episodes" />
+        <DashboardLink href="/admin/videos" title="Media Library" description="Uploads and processing" />
+        <DashboardLink href="/admin/users" title="Users" description="Accounts and profiles" />
       </section>
-
-      <section className="rounded-3xl bg-neutral-950 border border-white/10 p-8">
-
-        <div className="flex justify-between items-center mb-6">
-
-          <h2 className="text-3xl font-black">
-            Recently Added
-          </h2>
-
-          <Link
-            href="/admin/movies"
-            className="text-red-500 font-bold"
-          >
-            View All
-          </Link>
-
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-5">
-
-          {latestMovies.map((movie) => (
-
-            <Link
-              key={movie.id}
-              href={`/admin/movies/${movie.id}`}
-              className="bg-neutral-900 rounded-2xl overflow-hidden hover:scale-105 transition"
-            >
-
-              <img
-                src={movie.poster}
-                alt={movie.title}
-                className="w-full h-64 object-cover"
-              />
-
-              <div className="p-4">
-
-                <h3 className="font-black line-clamp-2">
-                  {movie.title}
-                </h3>
-
-                <p className="text-gray-400 mt-2">
-                  {movie.year || "N/A"}
-                </p>
-
-                <div className="mt-3">
-
-                  {movie.videoUrl ? (
-
-                    <span className="bg-green-600 px-2 py-1 rounded text-xs font-bold">
-                      PLAYABLE
-                    </span>
-
-                  ) : (
-
-                    <span className="bg-red-600 px-2 py-1 rounded text-xs font-bold">
-                      NO VIDEO
-                    </span>
-
-                  )}
-
-                </div>
-
-              </div>
-
-            </Link>
-
-          ))}
-
-        </div>
-
-      </section>
-
-      <AdminImportMovies />
-
     </main>
   );
-
 }
 
-function Stat({
-  title,
-  value,
-  color,
-}: {
-  title: string;
-  value: number;
-  color: string;
-}) {
+async function AdminDashboardData() {
+  const { getCurrentUser } = await import("@/app/lib/auth");
+  const { prisma } = await import("@/app/lib/prisma");
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== "ADMIN") return null;
+
+  const [movies, tvShows, episodes, publishedMovies, publishedShows, publishedEpisodes, pendingUploads, failedUploads, recentMovies, recentShows] =
+    await Promise.all([
+      prisma.movie.count(),
+      prisma.tVShow.count(),
+      prisma.episode.count(),
+      prisma.movie.count({ where: { published: true } }),
+      prisma.tVShow.count({ where: { published: true } }),
+      prisma.episode.count({ where: { published: true } }),
+      prisma.mediaUpload.count({ where: { status: { in: ["PENDING", "PROCESSING"] } } }),
+      prisma.mediaUpload.count({ where: { status: "FAILED" } }),
+      prisma.movie.findMany({ orderBy: { updatedAt: "desc" }, take: 5, select: { id: true, title: true, published: true, updatedAt: true } }),
+      prisma.tVShow.findMany({ orderBy: { updatedAt: "desc" }, take: 5, select: { id: true, title: true, published: true, updatedAt: true } }),
+    ]);
+
+  const drafts = movies - publishedMovies + tvShows - publishedShows + episodes - publishedEpisodes;
+  const published = publishedMovies + publishedShows + publishedEpisodes;
+
+  const stats = [
+    ["Movies", movies],
+    ["TV Shows", tvShows],
+    ["Episodes", episodes],
+    ["Published", published],
+    ["Drafts", drafts],
+    ["Pending uploads", pendingUploads],
+    ["Failed uploads", failedUploads],
+  ] as const;
+
+  const recent = [
+    ...recentMovies.map((item) => ({ ...item, kind: "Movie" })),
+    ...recentShows.map((item) => ({ ...item, kind: "TV Show" })),
+  ].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).slice(0, 8);
 
   return (
+    <>
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {stats.map(([title, value]) => (
+          <div key={title} className="rounded-2xl border border-white/10 bg-neutral-950 p-5">
+            <p className="text-xs text-gray-400">{title}</p>
+            <p className="mt-2 text-3xl font-black">{value}</p>
+          </div>
+        ))}
+      </section>
 
-    <div className={`rounded-3xl p-6 ${color}`}>
-
-      <p className="opacity-80 text-sm">
-        {title}
-      </p>
-
-      <h2 className="text-4xl font-black mt-3">
-        {value}
-      </h2>
-
-    </div>
-
+      <section className="rounded-3xl border border-white/10 bg-neutral-950 p-6">
+        <h2 className="text-2xl font-black">Recently updated</h2>
+        {recent.length === 0 ? (
+          <p className="mt-5 text-gray-400">No content exists yet.</p>
+        ) : (
+          <div className="mt-5 divide-y divide-white/10">
+            {recent.map((item) => (
+              <Link
+                key={`${item.kind}-${item.id}`}
+                href={item.kind === "Movie" ? `/admin/movies/${item.id}` : `/admin/tv/${item.id}`}
+                className="flex items-center justify-between py-4 text-sm"
+              >
+                <span>
+                  <span className="font-bold">{item.title}</span>
+                  <span className="ml-2 text-gray-500">{item.kind}</span>
+                </span>
+                <span className={item.published ? "text-green-400" : "text-yellow-400"}>
+                  {item.published ? "Published" : "Draft"}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
   );
+}
 
+function DashboardLink({
+  href,
+  title,
+  description,
+}: {
+  href: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Link href={href} className="rounded-2xl border border-white/10 bg-neutral-950 p-5 hover:border-red-600">
+      <p className="text-lg font-black">{title}</p>
+      <p className="mt-1 text-sm text-gray-400">{description}</p>
+    </Link>
+  );
 }

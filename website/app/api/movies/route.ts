@@ -12,10 +12,23 @@ export async function GET(){
 
         where:{
           published:true,
+          available:true,
         },
 
         orderBy:{
           createdAt:"desc",
+        },
+        select:{
+          id:true,
+          title:true,
+          description:true,
+          poster:true,
+          backdrop:true,
+          trailerUrl:true,
+          category:true,
+          year:true,
+          featured:true,
+          createdAt:true,
         },
 
       });

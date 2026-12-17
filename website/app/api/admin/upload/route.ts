@@ -6,7 +6,6 @@ import { createVideo } from "@/app/lib/bunny";
 export async function POST(request: Request) {
   try {
     const admin = await requireAdmin();
-
     if ("error" in admin) {
       return NextResponse.json(
         { error: admin.error },
@@ -15,115 +14,59 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
+    const title =
+      typeof body.title === "string" ? body.title.trim().slice(0, 300) : "";
+    const movieId =
+      typeof body.movieId === "string" ? body.movieId.trim() : "";
 
-    const {
-      title,
-      poster,
-      description,
-      year,
-      category,
-      videoUrl,
-    } = body;
-
-
-    if (!title || !videoUrl) {
+    if (!title || !movieId) {
       return NextResponse.json(
-        {
-          error:
-            "Title and video link are required.",
-        },
-        {
-          status: 400,
-        }
+        { error: "Title and associated movie are required" },
+        { status: 400 }
       );
     }
 
+    const movie = await prisma.movie.findUnique({
+      where: { id: movieId },
+    });
+    if (!movie) {
+      return NextResponse.json(
+        { error: "Associated movie not found" },
+        { status: 404 }
+      );
+    }
 
-    // Create Bunny video entry
-    const bunnyVideo =
-      await createVideo(title);
+    const bunnyVideo = await createVideo(title);
+    const guid = bunnyVideo.guid || bunnyVideo.id;
+    if (!guid) {
+      return NextResponse.json(
+        { error: "Could not create Bunny video" },
+        { status: 502 }
+      );
+    }
 
-
-
-    const movie =
-      await prisma.movie.create({
-
-        data: {
-
-          title,
-
-          description:
-            description || "",
-
-          poster:
-            poster ||
-            "/images/logo.png",
-
-          category:
-            category || "Movie",
-
-          year:
-            year
-              ? Number(year)
-              : null,
-
-
-          videoUrl,
-
-
-          sourceType:
-            "bunny-import",
-
-
-          bunnyVideoId:
-            bunnyVideo.guid || bunnyVideo.id,
-
-
-          published:true,
-
-          available:true,
-
-          featured:false,
-
-        },
-
-      });
-
-
-
-    return NextResponse.json({
-
-      success:true,
-
-      movie,
-
-      message:
-        "Movie created. Bunny connection ready.",
-
+    const updated = await prisma.movie.update({
+      where: { id: movieId },
+      data: {
+        bunnyVideoId: guid,
+        bunnyGuid: guid,
+        bunnyStatus: 0,
+        sourceType: "bunny",
+        available: false,
+        published: false,
+        videoUrl: null,
+      },
     });
 
-
-
-  } catch(error){
-
-    console.error(
-      "UPLOAD ERROR:",
-      error
-    );
-
-
+    return NextResponse.json({
+      success: true,
+      movie: updated,
+      bunnyVideoId: guid,
+    });
+  } catch {
     return NextResponse.json(
-
-      {
-        error:
-          "Upload failed.",
-      },
-
-      {
-        status:500,
-      }
-
+      { error: "Upload failed" },
+      { status: 500 }
     );
-
   }
 }

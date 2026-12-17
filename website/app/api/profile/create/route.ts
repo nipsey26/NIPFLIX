@@ -16,6 +16,17 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json();
+  const name =
+    typeof body.name === "string" ? body.name.trim().slice(0, 50) : "";
+  const avatar =
+    typeof body.avatar === "string" ? body.avatar.slice(0, 500) : "";
+
+  if (!name) {
+    return NextResponse.json(
+      { error: "Profile name is required" },
+      { status: 400 }
+    );
+  }
 
   const profile = await prisma.profile.create({
 
@@ -23,7 +34,7 @@ export async function POST(request: Request) {
 
       name: body.name,
 
-      avatar: body.avatar,
+      avatar: avatar || "/images/logo.png",
 
       kids: body.kids,
 

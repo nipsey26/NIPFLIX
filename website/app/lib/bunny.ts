@@ -8,11 +8,18 @@ const API_KEY =
 const BASE_URL =
   `https://video.bunnycdn.com/library/${LIBRARY_ID}`;
 
+function assertConfigured() {
+  if (!LIBRARY_ID || !API_KEY) {
+    throw new Error("Bunny Stream is not configured");
+  }
+}
+
 
 
 export async function createVideo(
   title:string
 ){
+  assertConfigured();
 
   const response = await fetch(
     `${BASE_URL}/videos`,
@@ -56,6 +63,7 @@ export async function uploadVideo(
   guid:string,
   buffer:Buffer
 ){
+  assertConfigured();
 
   const response =
     await fetch(
@@ -99,6 +107,7 @@ export async function uploadVideo(
 export async function getVideoDetails(
   guid:string
 ){
+  assertConfigured();
 
   const response =
     await fetch(
@@ -133,29 +142,40 @@ export async function getVideoDetails(
 
 
 export async function getVideos(){
+  assertConfigured();
 
-  const response =
-    await fetch(
-      `${BASE_URL}/videos`,
-      {
-
-        headers:{
-          "AccessKey":API_KEY!,
-        },
-
-      }
-    );
+  const response = await fetch(
+    `${BASE_URL}/videos`,
+    {
+      headers:{
+        "AccessKey":API_KEY!,
+      },
+    }
+  );
 
 
   if(!response.ok){
-
-    return [];
-
+    throw new Error("Bunny Stream provider check failed");
   }
-
-
   return await response.json();
 
+}
+
+export async function deleteVideo(guid:string) {
+  assertConfigured();
+  const response = await fetch(
+    `${BASE_URL}/videos/${guid}`,
+    {
+      method:"DELETE",
+      headers:{
+        "AccessKey":API_KEY!,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Could not delete Bunny video");
+  }
+  return true;
 }
 
 

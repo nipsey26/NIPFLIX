@@ -146,7 +146,7 @@ export async function POST(request: Request) {
           available: false,
 
 
-          published: true,
+          published: false,
 
         }
 

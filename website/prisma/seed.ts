@@ -4,25 +4,36 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  const email = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_BOOTSTRAP_PASSWORD;
 
-  const password = await bcrypt.hash(
-    "Nipsey hussle@413",
-    10
-  );
+  if (!email || !password) {
+    throw new Error(
+      "Set ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD before seeding an administrator."
+    );
+  }
+  if (!/^.{1,254}@.{1,253}\.[A-Za-z]{2,}$/.test(email)) {
+    throw new Error("ADMIN_BOOTSTRAP_EMAIL is invalid.");
+  }
+  if (password.length < 16) {
+    throw new Error(
+      "ADMIN_BOOTSTRAP_PASSWORD must contain at least 16 characters."
+    );
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 12);
 
 
   const admin = await prisma.user.upsert({
 
-    where: {
-      email: "emmanuelfidelise21@gmail.com",
-    },
+    where: { email },
 
 
     update: {
 
-      name: "Emmanuel Fidelis",
+      name: "Administrator",
 
-      password,
+      password: hashedPassword,
 
       role: "ADMIN",
 
@@ -31,11 +42,11 @@ async function main() {
 
     create: {
 
-      name: "Emmanuel Fidelis",
+      name: "Administrator",
 
-      email: "emmanuelfidelise21@gmail.com",
+      email,
 
-      password,
+      password: hashedPassword,
 
       role: "ADMIN",
 

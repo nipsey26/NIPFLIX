@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
 import { prisma } from "@/app/lib/prisma";
-import { verifySession } from "@/app/lib/auth";
+import { verifyAuthenticatedSession } from "@/app/lib/auth";
+import { resolveOwnedProfile } from "@/app/lib/profile-security";
 
 
 export async function POST(request: Request) {
@@ -24,10 +25,9 @@ export async function POST(request: Request) {
     }
 
 
-    const payload = await verifySession(session);
+    const user = await verifyAuthenticatedSession(session);
 
-
-    if (!payload?.userId) {
+    if (!user) {
 
       return NextResponse.json(
         { error: "Invalid session" },
@@ -44,8 +44,21 @@ export async function POST(request: Request) {
       movieId,
       title,
       posterPath,
-      overview
+      overview,
+      profileId: requestedProfileId,
     } = body;
+
+    const ownedProfile =
+      requestedProfileId === undefined || requestedProfileId === null
+        ? null
+        : await resolveOwnedProfile(user.id, requestedProfileId);
+    if (ownedProfile === undefined) {
+      return NextResponse.json(
+        { error: "Profile not found" },
+        { status: 404 }
+      );
+    }
+    const profileId = ownedProfile?.id ?? null;
 
 
     if(!movieId || !title){
@@ -63,21 +76,13 @@ export async function POST(request: Request) {
 
 
 
-    const existing = await prisma.myList.findUnique({
-
-      where:{
-
-        userId_mediaId_mediaType:{
-
-          userId:String(payload.userId),
-
-          mediaId:String(movieId),
-
-          mediaType:"movie"
-
-        }
-
-      }
+    const existing = await prisma.myList.findFirst({
+      where: {
+        userId: user.id,
+        profileId,
+        mediaId: String(movieId),
+        mediaType: "movie",
+      },
 
     });
 
@@ -99,7 +104,8 @@ export async function POST(request: Request) {
 
       data:{
 
-        userId:String(payload.userId),
+        userId:user.id,
+        profileId,
 
         mediaId:String(movieId),
 

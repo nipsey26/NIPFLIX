@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/app/lib/prisma";
 import Player from "./Player";
+import { getCurrentUser } from "@/app/lib/auth";
 
 
 
@@ -16,7 +17,16 @@ export default async function PlayerPage({
   }>;
 
 }) {
-
+  const user = await getCurrentUser();
+  if (!user) {
+    return (
+      <main className="min-h-screen bg-black text-white flex items-center justify-center">
+        <Link href="/login" className="text-white underline">
+          Sign in to watch
+        </Link>
+      </main>
+    );
+  }
 
   const { id } =
     await params;
@@ -28,6 +38,8 @@ export default async function PlayerPage({
 
       where:{
         id,
+        published: true,
+        available: true,
       },
 
     });
@@ -126,9 +138,12 @@ export default async function PlayerPage({
 
 
           <Player
-
-          movie={movie}
-
+          movie={{
+            id: movie.id,
+            title: movie.title,
+            poster: movie.poster,
+            description: movie.description,
+          }}
           />
 
 

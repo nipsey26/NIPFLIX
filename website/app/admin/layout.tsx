@@ -67,6 +67,10 @@ export default async function AdminLayout({
             🎥 Video Library
           </Link>
 
+          <Link href="/admin/content" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
+            🏷️ Genres & People
+          </Link>
+
           <Link href="/admin/users" className="block rounded-2xl px-5 py-4 hover:bg-red-600 transition font-bold">
             👥 Users
           </Link>

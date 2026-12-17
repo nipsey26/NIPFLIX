@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function MovieEditForm({
@@ -14,6 +14,32 @@ export default function MovieEditForm({
   const [loading,setLoading] = useState(false);
   const [uploading,setUploading] = useState(false);
   const [message,setMessage] = useState("");
+  const [genres,setGenres] = useState<Array<{id:string;name:string}>>([]);
+  const [people,setPeople] = useState<Array<{id:string;name:string}>>([]);
+  const [genreIds,setGenreIds] = useState<string[]>(
+    Array.isArray(movie.genres)
+      ? movie.genres.map((relation:{genreId:string})=>relation.genreId)
+      : []
+  );
+  const [peopleAssignments,setPeopleAssignments] = useState<Array<{personId:string;role:string;characterName:string}>>(
+    Array.isArray(movie.people)
+      ? movie.people.map((relation:{personId:string;role:string;characterName:string|null})=>({
+          personId: relation.personId,
+          role: relation.role,
+          characterName: relation.characterName || "",
+        }))
+      : []
+  );
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/admin/genres").then((response) => response.json()),
+      fetch("/api/admin/people").then((response) => response.json()),
+    ]).then(([genreData, peopleData]) => {
+      if (Array.isArray(genreData)) setGenres(genreData);
+      if (Array.isArray(peopleData)) setPeople(peopleData);
+    }).catch(() => undefined);
+  }, []);
 
 
 
@@ -27,19 +53,21 @@ export default function MovieEditForm({
 
     backdrop: movie.backdrop || "",
 
-    videoUrl: movie.videoUrl || "",
-
     trailerUrl: movie.trailerUrl || "",
 
     category: movie.category || "",
 
     year: movie.year ? String(movie.year) : "",
 
-    available: movie.available,
+    releaseDate:
+      movie.releaseDate
+        ? new Date(movie.releaseDate).toISOString().slice(0, 10)
+        : "",
+    runtimeMinutes:
+      movie.runtimeMinutes ? String(movie.runtimeMinutes) : "",
+    ageRating: movie.ageRating || "",
 
     featured: movie.featured,
-
-    published: movie.published,
 
   });
 
@@ -161,7 +189,7 @@ export default function MovieEditForm({
             "Content-Type":"application/json",
           },
 
-          body:JSON.stringify(form),
+          body:JSON.stringify({ ...form, genreIds, people: peopleAssignments }),
 
         }
       );
@@ -186,7 +214,27 @@ export default function MovieEditForm({
 
 
     setLoading(false);
+  }
 
+  async function setPublishStatus(published: boolean) {
+    setLoading(true);
+    const response = await fetch(`/api/admin/movies/${movie.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...form, published, genreIds, people: peopleAssignments }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      setMessage(data.error || "Could not update publishing status");
+    } else {
+      setMessage(
+        published
+          ? "Movie published"
+          : "Movie unpublished"
+      );
+      router.refresh();
+    }
+    setLoading(false);
   }
 
 
@@ -263,60 +311,6 @@ export default function MovieEditForm({
       </div>
 
 
-
-
-
-      <div className="
-      bg-neutral-900
-      rounded-3xl
-      p-6
-      border border-white/10
-      ">
-
-
-        <h2 className="
-        text-3xl
-        font-black
-        ">
-          Video URL
-        </h2>
-
-
-        <p className="
-        text-gray-400
-        mt-2
-        ">
-          YouTube link or direct MP4 link.
-        </p>
-
-
-        <input
-
-          value={form.videoUrl}
-
-          onChange={
-            e=>update(
-              "videoUrl",
-              e.target.value
-            )
-          }
-
-          placeholder="https://youtu.be/... or movie.mp4"
-
-          className="
-          mt-5
-          w-full
-          bg-black
-          border border-white/20
-          rounded-xl
-          px-5
-          py-4
-          "
-
-        />
-
-
-      </div>
 
 
 
@@ -411,6 +405,130 @@ export default function MovieEditForm({
         "
       />
 
+      <div className="grid gap-4 md:grid-cols-3">
+        <input
+          type="date"
+          aria-label="Release date"
+          value={form.releaseDate}
+          onChange={(event) => update("releaseDate", event.target.value)}
+          className="rounded-xl border border-white/20 bg-black px-5 py-4"
+        />
+        <input
+          type="number"
+          min="0"
+          aria-label="Runtime in minutes"
+          value={form.runtimeMinutes}
+          onChange={(event) => update("runtimeMinutes", event.target.value)}
+          className="rounded-xl border border-white/20 bg-black px-5 py-4"
+          placeholder="Runtime"
+        />
+        <input
+          aria-label="Age rating"
+          value={form.ageRating}
+          onChange={(event) => update("ageRating", event.target.value)}
+          className="rounded-xl border border-white/20 bg-black px-5 py-4"
+          placeholder="Age rating"
+        />
+      </div>
+
+      <section className="grid gap-5 rounded-3xl border border-white/10 bg-neutral-900 p-6 md:grid-cols-2">
+        <div>
+          <h2 className="text-2xl font-black">Genres</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {genres.map((genre) => (
+              <label key={genre.id} className="flex cursor-pointer items-center gap-2 rounded-full border border-white/10 px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={genreIds.includes(genre.id)}
+                  onChange={(event) =>
+                    setGenreIds((current) =>
+                      event.target.checked
+                        ? [...current, genre.id]
+                        : current.filter((id) => id !== genre.id)
+                    )
+                  }
+                />
+                {genre.name}
+              </label>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h2 className="text-2xl font-black">Cast & Crew</h2>
+          <select
+            aria-label="Add cast or crew"
+            className="mt-4 w-full rounded-xl border border-white/10 bg-black px-4 py-3"
+            defaultValue=""
+            onChange={(event) => {
+              const personId = event.target.value;
+              if (!personId) return;
+              setPeopleAssignments((current) =>
+                current.some((person) => person.personId === personId)
+                  ? current
+                  : [...current, { personId, role: "Cast", characterName: "" }]
+              );
+              event.target.value = "";
+            }}
+          >
+            <option value="">Add person</option>
+            {people.map((person) => (
+              <option key={person.id} value={person.id}>{person.name}</option>
+            ))}
+          </select>
+          <div className="mt-3 space-y-2">
+            {peopleAssignments.map((assignment) => {
+              const person = people.find((item) => item.id === assignment.personId);
+              return (
+                <div key={assignment.personId} className="grid gap-2 rounded-xl bg-black p-3 md:grid-cols-[1fr_140px_1fr_auto]">
+                  <span className="py-2 font-bold">{person?.name || "Person"}</span>
+                  <input
+                    aria-label="Role"
+                    value={assignment.role}
+                    onChange={(event) =>
+                      setPeopleAssignments((current) =>
+                        current.map((item) =>
+                          item.personId === assignment.personId
+                            ? { ...item, role: event.target.value }
+                            : item
+                        )
+                      )
+                    }
+                    className="rounded-lg border border-white/10 bg-neutral-950 px-3 py-2"
+                    placeholder="Role"
+                  />
+                  <input
+                    aria-label="Character name"
+                    value={assignment.characterName}
+                    onChange={(event) =>
+                      setPeopleAssignments((current) =>
+                        current.map((item) =>
+                          item.personId === assignment.personId
+                            ? { ...item, characterName: event.target.value }
+                            : item
+                        )
+                      )
+                    }
+                    className="rounded-lg border border-white/10 bg-neutral-950 px-3 py-2"
+                    placeholder="Character"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPeopleAssignments((current) =>
+                        current.filter((item) => item.personId !== assignment.personId)
+                      )
+                    }
+                    className="font-bold text-red-400"
+                  >
+                    Remove
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
 
 
       <button
@@ -438,6 +556,31 @@ export default function MovieEditForm({
         }
 
       </button>
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => window.open(`/movie/${movie.id}`, "_blank", "noopener,noreferrer")}
+          className="rounded-xl border border-white/20 px-6 py-3 font-black"
+        >
+          Preview
+        </button>
+        <button
+          type="button"
+          onClick={() => setPublishStatus(true)}
+          disabled={loading}
+          className="rounded-xl bg-green-600 px-6 py-3 font-black"
+        >
+          Publish
+        </button>
+        <button
+          type="button"
+          onClick={() => setPublishStatus(false)}
+          disabled={loading}
+          className="rounded-xl border border-white/20 px-6 py-3 font-black"
+        >
+          Unpublish
+        </button>
+      </div>
 
 
     </div>

@@ -34,6 +34,10 @@ export default async function EditMoviePage({
     where:{
       id:id,
     },
+    include:{
+      genres:true,
+      people:true,
+    },
 
   });
 

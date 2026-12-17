@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
 import { prisma } from "@/app/lib/prisma";
-import { verifySession } from "@/app/lib/auth";
+import { verifyAuthenticatedSession } from "@/app/lib/auth";
+import { resolveOwnedProfile } from "@/app/lib/profile-security";
 
 
 export async function POST(request: Request) {
@@ -29,11 +30,11 @@ export async function POST(request: Request) {
 
 
 
-    const payload = await verifySession(session);
+    const user = await verifyAuthenticatedSession(session);
 
 
 
-    if (!payload?.userId) {
+    if (!user) {
 
       return NextResponse.json(
         {
@@ -54,7 +55,20 @@ export async function POST(request: Request) {
     const {
       mediaId,
       mediaType = "movie",
+      profileId: requestedProfileId,
     } = body;
+
+    const ownedProfile =
+      requestedProfileId === undefined || requestedProfileId === null
+        ? null
+        : await resolveOwnedProfile(user.id, requestedProfileId);
+    if (ownedProfile === undefined) {
+      return NextResponse.json(
+        { error: "Profile not found" },
+        { status: 404 }
+      );
+    }
+    const profileId = ownedProfile?.id ?? null;
 
 
 
@@ -78,7 +92,8 @@ export async function POST(request: Request) {
 
       where: {
 
-        userId: String(payload.userId),
+        userId: user.id,
+        profileId,
 
         mediaId: String(mediaId),
 

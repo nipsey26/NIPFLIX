@@ -1,19 +1,20 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { prisma } from "@/app/lib/prisma";
+import { createHash, randomBytes } from "node:crypto";
 
-const secretKey = process.env.AUTH_SECRET;
-
-if (!secretKey) {
-  throw new Error("AUTH_SECRET is not defined");
+function getKey() {
+  if (!process.env.AUTH_SECRET) {
+    throw new Error("Session authentication is not configured");
+  }
+  return new TextEncoder().encode(process.env.AUTH_SECRET);
 }
 
-const key = new TextEncoder().encode(secretKey);
 
+export async function createSession(userId: string, role: string = "USER") {
 
-export async function createSession(userId: string) {
-
-  const token = await new SignJWT({ userId })
+  const nonce = randomBytes(32).toString("base64url");
+  const token = await new SignJWT({ userId, role, nonce })
 
     .setProtectedHeader({
       alg: "HS256",
@@ -21,12 +22,37 @@ export async function createSession(userId: string) {
 
     .setIssuedAt()
 
-    .setExpirationTime("7d")
+    .setExpirationTime("24h")
 
-    .sign(key);
+    .sign(getKey());
+
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await prisma.session.create({
+    data: {
+      userId,
+      tokenHash: hashSessionToken(token),
+      expiresAt,
+    },
+  });
 
   return token;
 
+}
+
+export function hashSessionToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export async function revokeSession(token: string) {
+  await prisma.session.updateMany({
+    where: {
+      tokenHash: hashSessionToken(token),
+      revokedAt: null,
+    },
+    data: {
+      revokedAt: new Date(),
+    },
+  });
 }
 
 
@@ -37,7 +63,7 @@ export async function verifySession(token: string) {
 
     const { payload } = await jwtVerify(
       token,
-      key
+      getKey()
     );
 
     return payload;
@@ -47,10 +73,37 @@ export async function verifySession(token: string) {
     return null;
 
   }
-
 }
 
+export async function verifyAuthenticatedSession(token: string) {
+  const payload = await verifySession(token);
+  const userId =
+    typeof payload?.userId === "string" ? payload.userId : null;
+  if (!userId) return null;
 
+  const sessionRecord = await prisma.session.findUnique({
+    where: { tokenHash: hashSessionToken(token) },
+    select: {
+      userId: true,
+      revokedAt: true,
+      expiresAt: true,
+    },
+  });
+
+  if (
+    !sessionRecord ||
+    sessionRecord.userId !== userId ||
+    sessionRecord.revokedAt ||
+    sessionRecord.expiresAt <= new Date()
+  ) {
+    return null;
+  }
+
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, email: true, role: true },
+  });
+}
 
 export async function getCurrentUser() {
 
@@ -65,38 +118,5 @@ export async function getCurrentUser() {
   }
 
 
-  const payload = await verifySession(session);
-
-
-  if (!payload?.userId) {
-
-    return null;
-
-  }
-
-
-
-  const user = await prisma.user.findUnique({
-
-    where: {
-      id: payload.userId as string,
-    },
-
-    select: {
-
-      id: true,
-
-      name: true,
-
-      email: true,
-
-      role: true,
-
-    },
-
-  });
-
-
-  return user;
-
+  return verifyAuthenticatedSession(session);
 }

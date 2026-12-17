@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { verifySession } from "@/app/lib/auth";
+import { verifyAuthenticatedSession } from "@/app/lib/auth";
 import { prisma } from "@/app/lib/prisma";
 
 export async function GET() {
@@ -16,25 +16,15 @@ export async function GET() {
       );
     }
 
-    const payload = await verifySession(session);
+    const user = await verifyAuthenticatedSession(session);
 
-    if (!payload?.userId) {
+    if (!user) {
       return NextResponse.json(
         { user: null },
         { status: 401 }
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: {
-        id: payload.userId as string,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-      },
-    });
 
     return NextResponse.json({
       user,

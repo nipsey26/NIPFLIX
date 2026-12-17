@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { videoLibrary } from "@/app/lib/video-library";
 import { requireAdmin } from "@/app/lib/admin";
 
 export async function POST(request: Request) {
@@ -67,11 +66,6 @@ export async function POST(request: Request) {
             video.site === "YouTube"
         );
 
-        const slot =
-          videoLibrary[
-            imported % videoLibrary.length
-          ];
-
         await prisma.movie.create({
           data: {
             tmdbId: String(movie.id),
@@ -88,7 +82,7 @@ export async function POST(request: Request) {
               ? `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
               : null,
 
-            videoUrl: slot.videoUrl || null,
+            videoUrl: null,
 
             trailerUrl: trailer
               ? `https://www.youtube.com/watch?v=${trailer.key}`
@@ -100,13 +94,13 @@ export async function POST(request: Request) {
               ? Number(movie.release_date.substring(0, 4))
               : null,
 
-            sourceType: "demo",
+            sourceType: "tmdb",
 
-            published: true,
+            published: false,
 
             featured: imported < 12,
 
-            available: !!slot.videoUrl,
+            available: false,
           },
         });
 

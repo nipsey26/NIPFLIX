@@ -36,59 +36,36 @@ export async function saveWatchProgress({
 }) {
 
 
-  const saved = await prisma.watchProgress.upsert({
-
-
+  const existing = await prisma.watchProgress.findFirst({
     where: {
-
-      userId_mediaId_mediaType: {
-
-        userId,
-
-        mediaId,
-
-        mediaType,
-
-      },
-
-    },
-
-
-
-    update: {
-
-      progress,
-
-      title,
-
-      posterPath,
-
-      overview,
-
-    },
-
-
-
-    create: {
-
       userId,
-
+      profileId: null,
       mediaId,
-
       mediaType,
-
-      title,
-
-      posterPath,
-
-      overview,
-
-      progress,
-
+      seasonNumber: null,
+      episodeNumber: null,
     },
-
-
   });
+
+  const saved = existing
+    ? await prisma.watchProgress.update({
+        where: { id: existing.id },
+        data: { progress, title, posterPath, overview },
+      })
+    : await prisma.watchProgress.create({
+        data: {
+          userId,
+          profileId: null,
+          mediaId,
+          mediaType,
+          seasonNumber: null,
+          episodeNumber: null,
+          title,
+          posterPath,
+          overview,
+          progress,
+        },
+      });
 
 
 
